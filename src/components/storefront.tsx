@@ -39,6 +39,10 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
   const [checkout, setCheckout] = useState(false);
   const [completedOrder, setCompletedOrder] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginPhone, setLoginPhone] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
   const [trackingOpen, setTrackingOpen] = useState(false);
   const [trackingCode, setTrackingCode] = useState("");
   const [trackingPhone, setTrackingPhone] = useState("");
@@ -144,6 +148,32 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
       return next;
     });
   };
+  const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const phone = loginPhone.replace(/[۰-۹٠-٩]/g, (digit) => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    }).replace(/[\s-]/g, "");
+    if (!/^09[0-9]{9}$/.test(phone)) {
+      setLoginError("لطفاً یک شماره موبایل معتبر ایرانی وارد کنید.");
+      return;
+    }
+    setLoginLoading(true);
+    setLoginError("");
+    try {
+      const response = await fetch("/api/auth/request-code", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const result = await response.json();
+      // This route is intentionally unavailable until the SMS provider is connected.
+      setLoginError(result.error || "ارسال کد در حال حاضر امکان‌پذیر نیست.");
+    } catch {
+      setLoginError("ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
   const closeCart = () => {
     setCartOpen(false);
     setCheckout(false);
@@ -244,7 +274,8 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
             <button type="submit" className="search-submit" aria-label="جستجو"><ArrowLeft size={18} /></button>
           </form>
           <div className="header-actions">
-            <button className="tracking-action" onClick={() => { setTrackingOpen(true); setTrackedOrder(null); setTrackingError(""); }}><span className="header-icon"><UserRound size={21} /></span><span><small>سفارش دادی؟</small><strong>پیگیری سفارش</strong></span></button>
+            <button className="tracking-action login-action" onClick={() => { setLoginOpen(true); setLoginError(""); }} aria-label="ورود یا ثبت‌نام"><span className="header-icon"><UserRound size={21} /></span><span><small>حساب کاربری</small><strong>ورود / ثبت‌نام</strong></span></button>
+            <button className="tracking-action" onClick={() => { setTrackingOpen(true); setTrackedOrder(null); setTrackingError(""); }}><span className="header-icon"><PackageCheck size={21} /></span><span><small>سفارش دادی؟</small><strong>پیگیری سفارش</strong></span></button>
             <span className="header-divider" />
             <button className="icon-button header-heart" onClick={showFavorites} aria-label="مشاهده علاقه‌مندی‌ها"><Heart size={21} />{favorites.length > 0 && <span className="count-badge">{formatDigits(favorites.length)}</span>}</button>
             <button className="basket-action" onClick={() => setCartOpen(true)} aria-label={`سبد خرید، ${formatDigits(cartCount)} کالا`}><span className="basket-icon"><ShoppingBag size={20} /><span className="basket-count">{formatDigits(cartCount)}</span></span><span><small>سبد خرید</small><strong>{cartCount ? `${formatPrice(cartTotal)} تومان` : "سبد خرید شما"}</strong></span></button>
@@ -330,6 +361,8 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
         {completedOrder ? <div className="drawer-success"><span><CheckCircle2 size={38} /></span><h3>سفارش شما ثبت شد!</h3><p>درخواست شما با موفقیت ثبت شد. کد زیر را برای پیگیری نگه دارید.</p><div className="order-code" dir="ltr">{completedOrder}</div><p className="success-note">برای هماهنگی ادامه سفارش با شما تماس گرفته می‌شود.</p><button className="primary-wide" onClick={closeCart}>بازگشت به فروشگاه <ArrowLeft size={17} /></button></div> : checkout ? <form className="checkout-form" onSubmit={submitOrder}><button type="button" className="back-link" onClick={() => setCheckout(false)}> <ChevronLeft size={16} /> بازگشت به سبد خرید</button><div className="checkout-summary"><span>مبلغ سفارش</span><strong>{formatPrice(cartTotal)} <small>تومان</small></strong></div><label>نام و نام خانوادگی<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="نام تحویل‌گیرنده" /></label><label>شماره موبایل<input required inputMode="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷" /></label><label>آدرس کامل<textarea required rows={4} value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} placeholder="استان، شهر، خیابان و پلاک" /></label><div className="checkout-note"><CreditCard size={18} /><span>پس از ثبت درخواست، برای هماهنگی پرداخت و ارسال با شما تماس گرفته می‌شود.</span></div>{orderError && <p className="form-error" role="alert">{orderError}</p>}<button className="primary-wide" type="submit" disabled={ordering}>{ordering ? "در حال ثبت سفارش..." : "ثبت درخواست سفارش"} <ArrowLeft size={17} /></button></form> : cartItems.length ? <><div className="drawer-items">{cartItems.map((product) => <div className="drawer-item" key={product.id}><img src={product.image} alt="" /><div className="drawer-item-info"><strong>{product.title}</strong><span>{formatPrice(product.price)} تومان</span><div className="quantity-control"><button onClick={() => changeQuantity(product.id, 1)} aria-label="افزایش تعداد"><Plus size={14} /></button><b>{formatDigits(cart[product.id])}</b><button onClick={() => changeQuantity(product.id, -1)} aria-label="کاهش تعداد">{cart[product.id] === 1 ? <Trash2 size={14} /> : <Minus size={14} />}</button></div></div><button className="item-remove" onClick={() => setCart((current) => { const next = { ...current }; delete next[product.id]; return next; })} aria-label="حذف محصول"><X size={16} /></button></div>)}</div><div className="drawer-footer"><div><span>جمع سبد خرید</span><strong>{formatPrice(cartTotal)} <small>تومان</small></strong></div><p>هزینه ارسال هنگام هماهنگی سفارش اعلام می‌شود.</p><button className="primary-wide" onClick={() => setCheckout(true)}>ادامه و ثبت سفارش <ArrowLeft size={17} /></button></div></> : <div className="drawer-empty"><span><ShoppingBag size={35} /></span><h3>سبد خریدت هنوز خالیه!</h3><p>وقتشه یه گشتی توی دنیای تکنولوژی بزنی.</p><button className="primary-wide" onClick={() => { closeCart(); chooseCategory("all"); }}>بریم سراغ محصولات <ArrowLeft size={17} /></button></div>}</aside></div>}
 
       {selectedProduct && <div className="overlay modal-overlay" onMouseDown={() => setSelectedProduct(null)}><div className="modal product-modal" role="dialog" aria-modal="true" aria-label={selectedProduct.title} onMouseDown={(event) => event.stopPropagation()}><button className="close-button modal-close" onClick={() => setSelectedProduct(null)} aria-label="بستن"><X size={20} /></button><div className="modal-product-image"><img src={selectedProduct.image} alt={selectedProduct.title} /></div><div className="modal-product-copy"><span className="modal-category">{selectedProduct.categoryLabel}</span><h2>{selectedProduct.title}</h2><div className="modal-rating"><Star size={16} fill="currentColor" /> {formatDigits(selectedProduct.rating)} <span>({formatDigits(selectedProduct.reviews)} نظر)</span></div><p>{selectedProduct.description}</p><div className="modal-assurances"><span><BadgeCheck size={18} /> ضمانت اصالت کالا</span><span><PackageCheck size={18} /> آماده ارسال</span></div><div className="modal-price"><span>{formatPrice(selectedProduct.oldPrice)}</span><strong>{formatPrice(selectedProduct.price)} <small>تومان</small></strong></div><button className="primary-wide" onClick={() => { addToCart(selectedProduct); setSelectedProduct(null); }}>افزودن به سبد خرید <ShoppingBag size={18} /></button></div></div></div>}
+
+      {loginOpen && <div className="overlay modal-overlay" onMouseDown={() => setLoginOpen(false)}><div className="modal tracking-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" onMouseDown={(event) => event.stopPropagation()}><button className="close-button modal-close" onClick={() => setLoginOpen(false)} aria-label="بستن"><X size={20} /></button><span className="tracking-modal-icon"><UserRound size={25} /></span><h2 id="login-title">ورود / ثبت‌نام</h2><p>برای ورود یا ساخت حساب، شماره موبایل خودت رو وارد کن.</p><form onSubmit={submitLogin}><label>شماره موبایل<input required autoFocus dir="ltr" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="0912 123 4567" value={loginPhone} onChange={(event) => { setLoginPhone(event.target.value); setLoginError(""); }} /></label>{loginError && <p className="form-error" role="alert">{loginError}</p>}<button type="submit" className="primary-wide" disabled={loginLoading}>{loginLoading ? "در حال بررسی..." : "دریافت کد تأیید"} <ArrowLeft size={17} /></button></form><div className="tracking-help"><ShieldCheck size={15} /> ورود پیامکی پس از اتصال پنل فعال می‌شود.</div></div></div>}
 
       {trackingOpen && <div className="overlay modal-overlay" onMouseDown={() => setTrackingOpen(false)}><div className="modal tracking-modal" role="dialog" aria-modal="true" aria-label="پیگیری سفارش" onMouseDown={(event) => event.stopPropagation()}><button className="close-button modal-close" onClick={() => setTrackingOpen(false)} aria-label="بستن"><X size={20} /></button><span className="tracking-modal-icon"><PackageCheck size={25} /></span><h2>پیگیری سفارش</h2><p>کد سفارش و شماره موبایلی که با آن خرید کردی رو وارد کن.</p><form onSubmit={submitTracking}><label>کد سفارش<input required dir="ltr" placeholder="TZ-XXXXXXXX" value={trackingCode} onChange={(event) => setTrackingCode(event.target.value)} /></label><label>شماره موبایل<input required inputMode="tel" placeholder="۰۹۱۲ ۱۲۳ ۴۵۶۷" value={trackingPhone} onChange={(event) => setTrackingPhone(event.target.value)} /></label>{trackingError && <p className="form-error" role="alert">{trackingError}</p>}{trackedOrder && <div className="tracking-result"><div><Check size={16} /> سفارش پیدا شد</div><p>وضعیت: <strong>{trackedOrder.status}</strong></p><p>مبلغ: <strong>{formatPrice(trackedOrder.total)} تومان</strong></p><p>کد سفارش: <strong dir="ltr">{trackedOrder.orderNumber}</strong></p></div>}<button type="submit" className="primary-wide" disabled={tracking}>{tracking ? "در حال جستجو..." : "پیگیری سفارش"} <ArrowLeft size={17} /></button></form><div className="tracking-help"><Clock3 size={15} /> کد سفارش پس از ثبت خرید به شما نمایش داده می‌شود.</div></div></div>}
     </div>
