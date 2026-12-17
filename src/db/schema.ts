@@ -12,6 +12,8 @@ export const products = pgTable("products", {
   reviews: integer("reviews").notNull(),
   description: text("description").notNull(),
   position: integer("position").notNull(),
+  stock: integer("stock").notNull().default(0),
+  availability: text("availability").notNull().default("out_of_stock"),
 });
 
 export type OrderItem = {
