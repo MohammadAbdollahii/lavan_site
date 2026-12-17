@@ -9,8 +9,8 @@ import "@fontsource/vazirmatn/900.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "تک‌زون | دنیای تکنولوژی به سبک تو",
-  description: "فروشگاه تخصصی لپ‌تاپ، قطعات کامپیوتر و لوازم جانبی؛ تجربه‌ای متفاوت از خرید تکنولوژی در تک‌زون.",
+  title: "فریمان شاپ | دنیای تکنولوژی به سبک تو",
+  description: "فروشگاه تخصصی لپ‌تاپ، قطعات کامپیوتر و لوازم جانبی؛ تجربه‌ای متفاوت از خرید تکنولوژی در فریمان شاپ.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

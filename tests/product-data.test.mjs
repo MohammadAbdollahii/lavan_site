@@ -15,3 +15,13 @@ test('CSV mapping preserves products and stock states', () => {
     if (p.availability === 'available') assert.ok(p.stock > 0);
   }
 });
+test('source product images use only the specified store and known product image paths', () => {
+  const images = products.filter(p => p.image !== '/images/product-placeholder.svg');
+  assert.equal(images.length, 41);
+  for (const p of images) {
+    const url = new URL(p.image);
+    assert.equal(url.protocol, 'https:');
+    assert.equal(url.hostname, 'fariman-shop.ir');
+    assert.ok(url.pathname.includes('/product-images/'));
+  }
+});

@@ -486,3 +486,5 @@ img { display: block; max-width: 100%; }
 .modal-product-image { position: relative; }
 
 .add-button:disabled, .primary-wide:disabled { opacity: .45; cursor: not-allowed; }
+
+.brand-mark { font-family: Arial, sans-serif; font-size: 24px; font-weight: 800; }
