@@ -17,6 +17,8 @@ const illustrativeImages = new Set([
 function isAvailable(product: Product) { return product.availability === "available" && product.stock > 0; }
 function stockLabel(product: Product) { return product.availability === "contact" ? "تماس بگیرید" : isAvailable(product) ? "موجود در انبار" : "ناموجود"; }
 
+const PRODUCTS_PER_PAGE = 12;
+
 type Cart = Record<string, number>;
 type SortMode = "featured" | "popular" | "newest";
 type TrackedOrder = { orderNumber: string; status: string; total: number; createdAt: string };
@@ -36,6 +38,7 @@ function normalizeSearch(value: string) {
 
 export default function Storefront({ initialProducts }: { initialProducts: Product[] }) {
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PRODUCTS_PER_PAGE);
   const [activeCategory, setActiveCategory] = useState("all");
   const [sort, setSort] = useState<SortMode>("featured");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -121,6 +124,7 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
 
   const scrollToProducts = () => window.setTimeout(() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth", block: "start" }), 20);
   const chooseCategory = (category: string, chosenSort: SortMode = "featured") => {
+    setVisibleCount(PRODUCTS_PER_PAGE);
     setActiveCategory(category);
     setFavoritesOnly(false);
     setQuery("");
@@ -129,6 +133,7 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
     scrollToProducts();
   };
   const showFavorites = () => {
+    setVisibleCount(PRODUCTS_PER_PAGE);
     setActiveCategory("all");
     setQuery("");
     setFavoritesOnly(true);
@@ -283,8 +288,8 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
           <Brand />
           <form className="search-box" onSubmit={(event) => { event.preventDefault(); scrollToProducts(); }} role="search">
             <Search size={21} strokeWidth={1.8} />
-            <input value={query} onChange={(event) => { setQuery(event.target.value); setActiveCategory("all"); setFavoritesOnly(false); }} placeholder="دنبال چی می‌گردی؟" aria-label="جستجو در محصولات" />
-            {query ? <button type="button" className="search-clear" onClick={() => setQuery("")} aria-label="پاک کردن جستجو"><X size={16} /></button> : <span className="search-hint">جستجو در فریمان شاپ</span>}
+            <input value={query} onChange={(event) => { setVisibleCount(PRODUCTS_PER_PAGE); setQuery(event.target.value); setActiveCategory("all"); setFavoritesOnly(false); }} placeholder="دنبال چی می‌گردی؟" aria-label="جستجو در محصولات" />
+            {query ? <button type="button" className="search-clear" onClick={() => { setVisibleCount(PRODUCTS_PER_PAGE); setQuery(""); }} aria-label="پاک کردن جستجو"><X size={16} /></button> : <span className="search-hint">جستجو در فریمان شاپ</span>}
             <button type="submit" className="search-submit" aria-label="جستجو"><ArrowLeft size={18} /></button>
           </form>
           <div className="header-actions">
@@ -344,16 +349,16 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
           </section>
 
           <section className="products-section" id="products">
-            <div className="section-heading product-heading"><div><div className="section-kicker"><span /> انتخاب‌های دوست‌داشتنی</div><h2>{productHeading} <span className="heading-spark">✳</span></h2><p>{favoritesOnly ? "محصولاتی که برای بعد نگه داشتی" : "بهترین‌ها رو با خیال راحت انتخاب کن"}</p></div><div className="sort-control"><SlidersHorizontal size={17} /><label htmlFor="sort-products">مرتب‌سازی:</label><select id="sort-products" value={sort} onChange={(event) => setSort(event.target.value as SortMode)}><option value="featured">پیشنهاد فریمان شاپ</option><option value="popular">محبوب‌ترین</option><option value="newest">جدیدترین</option></select><ChevronDown size={14} /></div></div>
-            <div className="product-tabs" aria-label="فیلتر محصولات">{[{ id: "all", label: "همه محصولات" }, ...categories].map((tab) => <button key={tab.id} className={!favoritesOnly && activeCategory === tab.id ? "active" : ""} onClick={() => { setActiveCategory(tab.id); setFavoritesOnly(false); setQuery(""); }}>{tab.label}</button>)}<span className="product-count">{formatDigits(filteredProducts.length)} محصول</span></div>
-            {filteredProducts.length > 0 ? <div className="product-grid">{filteredProducts.map((product) => {
+            <div className="section-heading product-heading"><div><div className="section-kicker"><span /> انتخاب‌های دوست‌داشتنی</div><h2>{productHeading} <span className="heading-spark">✳</span></h2><p>{favoritesOnly ? "محصولاتی که برای بعد نگه داشتی" : "بهترین‌ها رو با خیال راحت انتخاب کن"}</p></div><div className="sort-control"><SlidersHorizontal size={17} /><label htmlFor="sort-products">مرتب‌سازی:</label><select id="sort-products" value={sort} onChange={(event) => { setVisibleCount(PRODUCTS_PER_PAGE); setSort(event.target.value as SortMode); }}><option value="featured">پیشنهاد فریمان شاپ</option><option value="popular">محبوب‌ترین</option><option value="newest">جدیدترین</option></select><ChevronDown size={14} /></div></div>
+            <div className="product-tabs" aria-label="فیلتر محصولات">{[{ id: "all", label: "همه محصولات" }, ...categories].map((tab) => <button key={tab.id} className={!favoritesOnly && activeCategory === tab.id ? "active" : ""} onClick={() => { setVisibleCount(PRODUCTS_PER_PAGE); setActiveCategory(tab.id); setFavoritesOnly(false); setQuery(""); }}>{tab.label}</button>)}<span className="product-count">{formatDigits(filteredProducts.length)} محصول</span></div>
+            {filteredProducts.length > 0 ? <><div className="product-grid">{filteredProducts.slice(0, visibleCount).map((product) => {
               const discount = product.oldPrice > product.price ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100) : 0;
               const isFavorite = favorites.includes(product.id);
               return <article className="product-card" key={product.id}>
                 <div className="product-image-area">{product.image === "/images/product-placeholder.svg" ? <span className="illustration-label">تصویر موجود نیست</span> : illustrativeImages.has(product.image) && <span className="illustration-label">تصویر تزئینی</span>}{discount > 0 && <span className="discount-badge">{formatDigits(discount)}٪ تخفیف</span>}<button className={`favorite-button ${isFavorite ? "is-favorite" : ""}`} onClick={() => toggleFavorite(product.id)} aria-label={isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}><Heart size={19} fill={isFavorite ? "currentColor" : "none"} /></button><button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`مشاهده ${product.title}`}><img src={product.image} alt={product.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "/images/product-placeholder.svg"; }} /></button></div>
                 <div className="product-content"><div className="product-meta"><span>{stockLabel(product)}</span>{product.rating && <span className="rating">{formatDigits(product.rating)} <Star size={14} fill="currentColor" /></span>}</div><button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><div className="product-bottom"><div className="price-block">{discount > 0 && <span className="old-price">{formatPrice(product.oldPrice)}</span>}<strong>{product.availability === "contact" ? "تماس بگیرید" : <>{formatPrice(product.price)} <small>تومان</small></>}</strong></div><button className="add-button" disabled={!isAvailable(product)} onClick={() => addToCart(product)} aria-label={`افزودن ${product.title} به سبد خرید`}><Plus size={20} /></button></div></div>
               </article>;
-            })}</div> : <div className="empty-results"><span><Search size={26} /></span><h3>{favoritesOnly ? "هنوز محصولی رو دوست نداشتی!" : "محصولی پیدا نشد"}</h3><p>{favoritesOnly ? "با زدن روی قلب هر محصول، اینجا پیداش می‌کنی." : "عبارت دیگه‌ای رو جستجو کن یا همه محصولات رو ببین."}</p><button onClick={() => chooseCategory("all")}>مشاهده همه محصولات <ArrowLeft size={16} /></button></div>}
+            })}</div>{visibleCount < filteredProducts.length && <div className="load-more-products"><button type="button" onClick={() => setVisibleCount((count) => count + PRODUCTS_PER_PAGE)}>نمایش محصولات بیشتر <ChevronDown size={17} /></button></div>}</> : <div className="empty-results"><span><Search size={26} /></span><h3>{favoritesOnly ? "هنوز محصولی رو دوست نداشتی!" : "محصولی پیدا نشد"}</h3><p>{favoritesOnly ? "با زدن روی قلب هر محصول، اینجا پیداش می‌کنی." : "عبارت دیگه‌ای رو جستجو کن یا همه محصولات رو ببین."}</p><button onClick={() => chooseCategory("all")}>مشاهده همه محصولات <ArrowLeft size={16} /></button></div>}
           </section>
 
           <section className="campaign-grid" id="guide">
