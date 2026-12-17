@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { inArray } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, products, type OrderItem } from "@/db/schema";
 import { normalizePhone } from "@/lib/validation";
@@ -35,21 +35,27 @@ export async function POST(request: Request) {
       quantities.set(item.id, item.quantity);
     }
 
-    const found = await db.select().from(products).where(inArray(products.id, [...quantities.keys()]));
-    if (found.length !== quantities.size) {
-      return Response.json({ error: "یکی از محصولات سبد خرید پیدا نشد." }, { status: 400 });
-    }
-    const items: OrderItem[] = found.map((product) => ({
-      productId: product.id,
-      title: product.title,
-      unitPrice: product.price,
-      quantity: quantities.get(product.id)!,
-    }));
-    const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
     const orderNumber = `TZ-${randomUUID().slice(0, 8).toUpperCase()}`;
-    await db.insert(orders).values({ orderNumber, customerName, phone, address, items, total });
+    // Conditional updates atomically reserve stock. A failure rolls back all items.
+    const total = await db.transaction(async (tx) => {
+      const items: OrderItem[] = [];
+      for (const [id, quantity] of [...quantities.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+        const [product] = await tx.update(products)
+          .set({ stock: sql`${products.stock} - ${quantity}` })
+          .where(and(eq(products.id, id), eq(products.availability, "available"), gte(products.stock, quantity)))
+          .returning();
+        if (!product) throw new Error("UNAVAILABLE_PRODUCT");
+        items.push({ productId: product.id, title: product.title, unitPrice: product.price, quantity });
+      }
+      const sum = items.reduce((value, item) => value + item.unitPrice * item.quantity, 0);
+      await tx.insert(orders).values({ orderNumber, customerName, phone, address, items, total: sum });
+      return sum;
+    });
     return Response.json({ orderNumber, total }, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message === "UNAVAILABLE_PRODUCT") {
+      return Response.json({ error: "موجودی یکی از کالاها کافی نیست یا امکان سفارش آن وجود ندارد. صفحه را تازه‌سازی و سبد را بررسی کنید." }, { status: 409 });
+    }
     console.error("Order creation failed", error);
     return Response.json({ error: "ثبت سفارش انجام نشد. لطفاً دوباره تلاش کنید." }, { status: 500 });
   }
