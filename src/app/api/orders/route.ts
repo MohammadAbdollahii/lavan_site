@@ -42,7 +42,7 @@ export async function POST(request: Request) {
       for (const [id, quantity] of [...quantities.entries()].sort(([a], [b]) => a.localeCompare(b))) {
         const [product] = await tx.update(products)
           .set({ stock: sql`${products.stock} - ${quantity}` })
-          .where(and(eq(products.id, id), eq(products.availability, "available"), gte(products.stock, quantity)))
+          .where(and(eq(products.id, id), eq(products.visible, true), eq(products.availability, "available"), gte(products.stock, quantity)))
           .returning();
         if (!product) throw new Error("UNAVAILABLE_PRODUCT");
         items.push({ productId: product.id, title: product.title, unitPrice: product.price, quantity });
