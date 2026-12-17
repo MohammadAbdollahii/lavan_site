@@ -8,6 +8,7 @@ import {
   Star, Trash2, Truck, UserRound, X, Zap,
 } from "lucide-react";
 import { categories, formatDigits, formatPrice, type Product } from "@/lib/catalog";
+import ThemeToggle from "@/components/theme-toggle";
 
 const illustrativeImages = new Set([
   "/images/product-laptop.webp", "/images/product-headphones.webp", "/images/product-gpu.webp",
@@ -293,6 +294,7 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
             <button type="submit" className="search-submit" aria-label="جستجو"><ArrowLeft size={18} /></button>
           </form>
           <div className="header-actions">
+            <ThemeToggle />
             <button className="tracking-action login-action" onClick={() => { setLoginOpen(true); setLoginError(""); }} aria-label="ورود یا ثبت‌نام"><span className="header-icon"><UserRound size={21} /></span><span><small>حساب کاربری</small><strong>ورود / ثبت‌نام</strong></span></button>
             <button className="tracking-action" onClick={() => { setTrackingOpen(true); setTrackedOrder(null); setTrackingError(""); }}><span className="header-icon"><PackageCheck size={21} /></span><span><small>سفارش دادی؟</small><strong>پیگیری سفارش</strong></span></button>
             <span className="header-divider" />

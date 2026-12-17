@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import ThemeToggle from "@/components/theme-toggle";
 import { categories, formatPrice, type Product } from "@/lib/catalog";
 
 type Form = { id?: string; title: string; category: string; description: string; image: string; price: string; oldPrice: string; stock: string; availability: string; visible: boolean };
@@ -71,7 +72,7 @@ export default function AdminPanel() {
   }
   const change = (patch: Partial<Form>) => setForm(current => current ? { ...current, ...patch } : current);
   const filtered = items.filter(p => p.title.toLowerCase().includes(query.toLowerCase().trim()) || p.id.toLowerCase().includes(query.toLowerCase().trim()));
-  return <main className="admin-page" dir="rtl"><div className="admin-shell"><header className="admin-header"><div><Link href="/">← بازگشت به فروشگاه</Link><h1>مدیریت فریمان شاپ</h1></div>{state === "ready" && <button type="button" className="admin-secondary" disabled={busy} onClick={logout}>خروج</button>}</header>
+  return <main className="admin-page" dir="rtl"><div className="admin-shell"><header className="admin-header"><div><Link href="/">← بازگشت به فروشگاه</Link><h1>مدیریت فریمان شاپ</h1></div><div className="admin-header-actions"><ThemeToggle />{state === "ready" && <button type="button" className="admin-secondary" disabled={busy} onClick={logout}>خروج</button>}</div></header>
     {message && <p className="admin-message" role="status">{message}</p>}
     {state === "checking" ? <p>در حال بررسی ورود...</p> : state === "login" ? <form className="admin-card admin-login" onSubmit={login}><h2>ورود مدیر</h2><p>ورود مدیر از حساب مشتری جداست.</p><label>نام کاربری<input required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></label><label>رمز عبور<input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label><button className="admin-primary" disabled={busy}>ورود</button></form> : <>
     {form && <form className="admin-card admin-form" onSubmit={save}><div className="admin-row"><h2>{form.id ? "ویرایش محصول" : "محصول جدید"}</h2><button type="button" className="admin-secondary" onClick={() => setForm(null)}>انصراف</button></div>
