@@ -3,3 +3,6 @@ node_modules/
 *.tsbuildinfo
 .env*
 !.env.example
+# Downloaded product photos and generated manifest are local; back them up separately.
+/public/images/products/
+/data/downloaded-product-images.json

@@ -7,10 +7,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "import:products": "node scripts/import-products.mjs"
+    "import:products": "node scripts/import-products.mjs",
+    "download:images": "node scripts/download-product-images.mjs"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.3.1",
+    "cheerio": "^1.0.0",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
     "lucide-react": "^1.89.0",
